@@ -12,7 +12,7 @@ function App() {
   const searchBooks = async (query) => {
     try {
       const response = await axios.get(
-        `https://openlibrary.org/search.json?q=${query}`
+        `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}`
       );
       setBooks(response.data.docs);
     } catch (error) {
@@ -20,15 +20,22 @@ function App() {
     }
   };
 
-  // 4) ทุกครั้งที่ searchText เปลี่ยน ให้ไปค้นหาใหม่
+  // 4) ทุกครั้งที่ searchText เปลี่ยน ให้ไปค้นหาใหม่ (แบบ Debounce)
   useEffect(() => {
-    if (searchText) {
-      searchBooks(searchText);
-    } else {
-      setBooks([]); // ถ้าช่องว่าง ให้ล้างผลลัพธ์
-    }
-  }, [searchText]);
+    const query = searchText.trim();
 
+    if (query.length < 3) {
+      setBooks([]);
+      return;
+    }
+
+    // ① ตั้งเวลา: อีก 500ms ค่อยยิง Request
+    const timerId = setTimeout(() => {
+      searchBooks(query);
+    }, 500);
+
+    // ② Cleanup: ถ้าพิมพ์ตัวใหม่ก่อนครบ 500ms ให้ยกเลิกเวลาเดิม
+    return () => clearTimeout(timerId);}, [searchText]);
   return (
     <div className="App">
       <h1>Find a Book</h1>
